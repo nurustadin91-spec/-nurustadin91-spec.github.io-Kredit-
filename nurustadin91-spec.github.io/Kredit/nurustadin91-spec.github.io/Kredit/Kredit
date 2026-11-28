@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catatan Kredit HP</title>
+    <style>
+        * {box-sizing: border-box; font-family: sans-serif;}
+        body {background: #f0f4f8; padding: 10px; font-size: 14px;}
+        .container {max-width: 100%; margin: 0 auto; background: white; padding: 15px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);}
+        h2 {text-align: center; color: #2c3e50; margin-top: 5px; font-size: 18px;}
+        h3 {font-size: 15px; margin: 15px 0 5px 0; color: #34495e;}
+        label {display: block; margin-top: 10px; font-weight: bold; font-size: 13px;}
+        input, button {margin-top: 5px; padding: 10px; width: 100%; border: 1px solid #ddd; border-radius: 5px; font-size: 14px;}
+        button {background: #27ae60; color: white; border: none; cursor: pointer; margin-top: 12px; font-weight: bold;}
+        button:hover {background: #219a52;}
+        .btn-hapus {background: #e74c3c; padding: 6px 8px; font-size: 12px; width: auto;}
+        .btn-bayar {background: #3498db; padding: 6px 8px; font-size: 12px; width: auto; margin: 2px;}
+        .btn-share {background: #25d366; padding: 6px 8px; font-size: 12px; width: auto; margin: 2px;}
+        .table-wrap {overflow-x: auto; margin-top: 15px;}
+        table {width: 100%; border-collapse: collapse; font-size: 12px; min-width: 600px;}
+        th, td {border: 1px solid #ddd; padding: 8px 5px; text-align: left; vertical-align: top;}
+        th {background: #2c3e50; color: white;}
+        tr:nth-child(even) {background: #f9f9f9;}
+        .lunas {color: #27ae60; font-weight: bold;}
+        .belum {color: #e74c3c; font-weight: bold;}
+        .riwayat {font-size: 10px; color: #666; margin-top: 3px;}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>📋 Catatan Kredit HP</h2>
+        
+        <h3>➕ Tambah Pelanggan</h3>
+        <label>Nama Lengkap</label>
+        <input type="text" id="nama" placeholder="Nama pelanggan">
+        
+        <label>Alamat</label>
+        <input type="text" id="alamat" placeholder="Alamat lengkap">
+        
+        <label>Merk HP / Tipe</label>
+        <input type="text" id="merk" placeholder="Contoh: Samsung A15">
+        
+        <label>Harga Total (Rp)</label>
+        <input type="number" id="total" placeholder="Contoh: 3000000">
+        
+        <label>Uang Muka / DP (Rp)</label>
+        <input type="number" id="dp" placeholder="Contoh: 500000">
+        
+        <label>Tenor (Bulan)</label>
+        <input type="number" id="tenor" placeholder="Contoh: 10">
+        
+        <label>Angsuran per Bulan (Rp)</label>
+        <input type="number" id="angsuran" placeholder="Contoh: 250000">
+        
+        <label>Nomor WhatsApp</label>
+        <input type="tel" id="wa" placeholder="Contoh: 081234567890">
+        
+        <button onclick="tambahData()">✅ SIMPAN DATA</button>
+        <br><br>
+
+        <h3>📊 Daftar Pelanggan</h3>
+        <p style="font-size:12px; color:#666">👉 Geser tabel ke kanan untuk lihat data lengkap ➡️</p>
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Nama</th>
+                    <th>HP</th>
+                    <th>Tenor</th>
+                    <th>Angsuran</th>
+                    <th>Angsuran Ke</th>
+                    <th>Sisa</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="isiTabel">
+                <tr><td colspan="8" style="text-align:center; color:#888; padding:20px">Belum ada data pelanggan</td></tr>
+            </tbody>
+        </table>
+        </div>
+    </div>
+
+<script>
+let dataKredit = [];
+
+function muatData() {
+    let simpanan = localStorage.getItem('dataKredit');
+    if(simpanan) dataKredit = JSON.parse(simpanan);
+    tampilkanTabel();
+}
+
+function simpanData() {
+    localStorage.setItem('dataKredit', JSON.stringify(dataKredit));
+}
+
+function tambahData() {
+    let nama = document.getElementById('nama').value;
+    let alamat = document.getElementById('alamat').value;
+    let merk = document.getElementById('merk').value;
+    let total = parseInt(document.getElementById('total').value) || 0;
+    let dp = parseInt(document.getElementById('dp').value) || 0;
+    let tenor = parseInt(document.getElementById('tenor').value) || 0;
+    let angsuran = parseInt(document.getElementById('angsuran').value) || 0;
+    let wa = document.getElementById('wa').value;
+
+    if(!nama || !merk || !tenor || !angsuran || !wa) {
+        alert('⚠️ Lengkapi data terlebih dahulu!');
+        return;
+    }
+
+    dataKredit.push({
+        id: Date.now(),
+        nama: nama,
+        alamat: alamat,
+        merk: merk,
+        total: total,
+        dp: dp,
+        tenor: tenor,
+        angsuran: angsuran,
+        wa: wa,
+        sudahBayar: 0,
+        riwayat: []
+    });
+
+    simpanData();
+    tampilkanTabel();
+    
+    document.querySelectorAll('input').forEach(el => el.value = '');
+    alert('✅ Data berhasil disimpan!');
+}
+
+function catatBayar(id) {
+    let idx = dataKredit.findIndex(d => d.id === id);
+    if(idx === -1) return;
+    
+    let p = dataKredit[idx];
+    if(p.sudahBayar >= p.tenor) {
+        alert('✅ Kredit sudah lunas!');
+        return;
+    }
+    
+    p.sudahBayar++;
+    p.riwayat.push(new Date().toLocaleDateString('id-ID'));
+    
+    simpanData();
+    tampilkanTabel();
+    alert(`✅ Pembayaran KE-${p.sudahBayar} dicatat!\nTanggal: ${p.riwayat[p.sudahBayar.length-1]}`);
+}
+
+function hapusData(id) {
+    if(confirm('Yakin hapus data ini?')) {
+        dataKredit = dataKredit.filter(d => d.id !== id);
+        simpanData();
+        tampilkanTabel();
+    }
+}
+
+function shareKeWA(id) {
+    let p = dataKredit.find(d => d.id === id);
+    if(!p) return;
+    
+    let sisaKali = p.tenor - p.sudahBayar;
+    let sisaBayar = sisaKali * p.angsuran;
+    
+    let pesan = `=== NOTA TAGIHAN ===
+Nama: ${p.nama}
+HP: ${p.merk}
+Angsuran per bulan: Rp ${p.angsuran.toLocaleString('id-ID')}
+✅ Sudah bayar: ${p.sudahBayar} dari ${p.tenor} kali
+⏳ Sisa angsuran: ${sisaKali} kali
+💰 Sisa tagihan: Rp ${sisaBayar.toLocaleString('id-ID')}
+
+Terima kasih 🙏`;
+
+    let nomor = p.wa.replace(/^0/, '62');
+    window.open(`https://wa.me/${nomor}?text=${encodeURIComponent(pesan)}`, '_blank');
+}
+
+function tampilkanTabel() {
+    let tbody = document.getElementById('isiTabel');
+    
+    if(dataKredit.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#888; padding:20px">Belum ada data pelanggan</td></tr>`;
+        return;
+    }
+    
+    tbody.innerHTML = '';
+    dataKredit.forEach(p => {
+        let sisaKali = p.tenor - p.sudahBayar;
+        let status = sisaKali <= 0 
+            ? `<span class="lunas">✅ LUNAS</span>`
+            : `<span class="belum">⏳ Sisa ${sisaKali}x</span>`;
+        
+        let riwayatTampil = p.riwayat.length > 0
+            ? `<div class="riwayat">📖 ${p.riwayat.map((t,i)=>`${i+1}.${t}`).join(', ')}</div>`
+            : `<div class="riwayat">Belum ada</div>`;
+
+        tbody.innerHTML += `
+        <tr>
+            <td><strong>${p.nama}</strong><br><small>${p.alamat.substring(0,15)}...</small></td>
+            <td>${p.merk}</td>
+            <td>${p.tenor} bln</td>
+            <td>Rp ${p.angsuran.toLocaleString('id-ID')}</td>
+            <td><strong>Ke-${p.sudahBayar || 0}</strong> dari ${p.tenor}${riwayatTampil}</td>
+            <td>${sisaKali > 0 ? sisaKali + ' kali' : '0'}</td>
+            <td>${status}</td>
+            <td>
+                <button class="btn-bayar" onclick="catatBayar(${p.id})">💰 Bayar</button>
+                <button class="btn-share" onclick="shareKeWA(${p.id})">📤 WA</button>
+                <button class="btn-hapus" onclick="hapusData(${p.id})">🗑️</button>
+            </td>
+        </tr>`;
+    });
+}
+
+muatData();
+</script>
+</body>
+</html>
